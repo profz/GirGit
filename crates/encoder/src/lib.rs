@@ -1,37 +1,49 @@
-use std::io;
-use std::io::Cursor;
-use sha2::{Digest, Sha256};
-use tempfile::NamedTempFile;
-
 pub const HEADER_LEN: usize = 128;
 
-pub struct EncoderConfig {
-    pub width: u32,
-    pub height: u32,
-    pub crf: u32,
-    pub fps: u32,
+/// Encode configuration.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct EncodeConfig {
+    pub frame_w: u32,          // default 1280
+    pub frame_h: u32,          // default 720
+    pub crf: u32,              // ffmpeg crf, default 0 (lossless)
+    pub fps: u32,              // default 30
+    pub pix_fmt: String,       // default "rgb24" or "yuv444p"
     pub file_name: [u8; 64],
 }
 
-impl EncoderConfig {
-    pub fn new(width: u32, height: u32, crf: u32, fps: u32, file_name: &str) -> Self {
+impl EncodeConfig {
+    /// Create a new configuration.
+    pub fn new(frame_w: u32, frame_h: u32, crf: u32, fps: u32, file_name: &str, pix_fmt: &str) -> Self {
         let mut buf = [0u8; 64];
         let name_bytes = file_name.as_bytes();
         let len = std::cmp::min(name_bytes.len(), 64);
         buf[..len].copy_from_slice(name_bytes);
-        EncoderConfig {
-            width,
-            height,
+        EncodeConfig {
+            frame_w,
+            frame_h,
             crf,
             fps,
+            pix_fmt: pix_fmt.to_string(),
             file_name: buf,
+        }
+    }
+
+    /// Convenience for default configuration.
+    pub fn default() -> Self {
+        EncodeConfig {
+            frame_w: 1280,
+            frame_h: 720,
+            crf: 0, // lossless
+            fps: 30,
+            pix_fmt: "rgb24".to_string(),
+            file_name: [0; 64],
         }
     }
 }
 
-pub fn encode(config: &EncoderConfig, input: &[u8]) -> Result<Vec<u8>, String> {
+pub fn encode(config: &EncodeConfig, input: &[u8]) -> Result<Vec<u8>, String> {
     // Validate configuration
-    if config.width == 0 || config.height == 0 {
+    if config.frame_w == 0 || config.frame_h == 0 {
         return Err("Invalid dimensions".into());
     }
     if config.crf == 0 || config.fps == 0 {
@@ -54,17 +66,17 @@ pub fn encode(config: &EncoderConfig, input: &[u8]) -> Result<Vec<u8>, String> {
     // _input_path is kept for potential ffmpeg usage; not used further in this stub
 
     // Build the 128-byte header
-    let mut encoded = Vec::with_capacity(128 + (config.width as usize) * (config.height as usize) * 3);
+    let mut encoded = Vec::with_capacity(128 + (config.frame_w as usize) * (config.frame_h as usize) * 3);
 
     // 0-3: magic b"VENC"
     encoded.extend_from_slice(b"VENC");
     // 4-7: version u32 (little-endian)
     encoded.extend_from_slice(&u32::to_le_bytes(1));
-    // 8-15: width u32
-    encoded.extend_from_slice(&config.width.to_le_bytes());
-    // 16-19: height u32
-    encoded.extend_from_slice(&config.height.to_le_bytes());
-    // 20-19: crf u32
+    // 8-15: frame_w u32
+    encoded.extend_from_slice(&config.frame_w.to_le_bytes());
+    // 16-19: frame_h u32
+    encoded.extend_from_slice(&config.frame_h.to_le_bytes());
+    // 20-23: crf u32
     encoded.extend_from_slice(&config.crf.to_le_bytes());
     // 24-27: fps u32
     encoded.extend_from_slice(&config.fps.to_le_bytes());
@@ -78,17 +90,17 @@ pub fn encode(config: &EncoderConfig, input: &[u8]) -> Result<Vec<u8>, String> {
     encoded.resize(128, 0);
 
     // Prepare pixel data
-    let row_bytes = config.width as usize * 3; // 3 bytes per pixel
-    let total_pixels = (config.height as usize) * (config.width as usize);
+    let row_bytes = config.frame_w as usize * 3; // 3 bytes per pixel
+    let total_pixels = (config.frame_h as usize) * (config.frame_w as usize);
     let mut pixel_data = Vec::with_capacity(total_pixels * 3);
 
     // Row 0 must be all zeros (reserved)
     pixel_data.extend_from_slice(&vec![0u8; row_bytes]);
 
     // Fill remaining rows with a simple pattern (R = index % 256, G = index / 256 % 256, B = 128)
-    for row_idx in 1..config.height {
+    for row_idx in 1..config.frame_h {
         let row_start = (row_idx as usize) * row_bytes;
-        for col in 0..config.width {
+        for col in 0..config.frame_w {
             let val = col as u8; // R
             let g_val = ((val.wrapping_add(80)) as u32) % 256;
             pixel_data.push(val);
@@ -109,20 +121,21 @@ mod tests {
 
     #[test]
     fn test_encode_basic() {
-        let cfg = EncoderConfig::new(10, 10, 23, 30, "test.ppm");
+        let cfg = EncodeConfig::default();
         let input = vec![0u8; 100]; // dummy input
         let result = encode(&cfg, &input).expect("encode should work");
-        assert_eq!(result.len(), HEADER_LEN + cfg.width as usize * cfg.height as usize * 3);
+        assert_eq!(result.len(), HEADER_LEN + cfg.frame_w as usize * cfg.frame_h as usize * 3);
         // Verify header magic
         assert_eq!(&result[0..4], b"VENC");
-        // Verify width/height
-        assert_eq!(u32::from_le_bytes(result[8..12].try_into().unwrap()), cfg.width);
-        assert_eq!(u32::from_le_bytes(result[12..16].try_into().unwrap()), cfg.height);
+        // Verify frame_w/frame_h
+        assert_eq!(u32::from_le_bytes(result[8..12].try_into().unwrap()), cfg.frame_w);
+        assert_eq!(u32::from_le_bytes(result[12..16].try_into().unwrap()), cfg.frame_h);
     }
 
     #[test]
     fn test_encode_invalid_config() {
-        let cfg = EncoderConfig::new(0, 10, 23, 30, "test");
+        let mut cfg = EncodeConfig::default();
+        cfg.frame_w = 0;
         let input: Vec<u8> = vec![0u8; 1];
         let err: String = encode(&cfg, &input).unwrap_err();
         assert_eq!(err, "Invalid dimensions");

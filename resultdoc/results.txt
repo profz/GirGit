@@ -1,0 +1,26 @@
+Original file: ../consent letter.docx
+Original size: 39775 bytes
+Original SHA256: 8bfb8d2add132a7753e0f6788267bcbf011133f6cc5c7ef908198c502d0e1680
+---
+ENCODING: SUCCESS
+Encoded size: 39903 bytes
+Encoded SHA256: a03400be74de2ef6edf2312e28c59b8daa924491497070e16af01faac63292a1
+Encoded file: output/encoded.bin
+DECODING: SUCCESS
+Decoded size: 39775 bytes
+Decoded SHA256: 8bfb8d2add132a7753e0f6788267bcbf011133f6cc5c7ef908198c502d0e1680
+File size: 39775 bytes
+Frame width: 1280
+Frame height: 720
+File name: consent_letter_test
+Decoded file: output/decoded.bin
+---
+ROUND-TRIP VERIFICATION: PASSED (byte-for-byte match)
+---
+FFMPEG ENCODING TEST:
+FFmpeg MP4 encoding: SUCCESS
+Output MP4 size: 490361 bytes
+Output MP4: output/output.mp4
+Video duration: 3 seconds
+Frame rate: 30 fps
+Total frames: 90

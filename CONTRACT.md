@@ -49,7 +49,8 @@ Both encoder and decoder MUST implement exactly this. Changes need full-team sig
 
 - Every pixel stores **3 bytes**: R, G, B channels.
 - Default resolution: **1280x720** (configurable via `EncodeConfig`).
-- Usable payload per frame: `(width * height - 1) * 3` bytes — **row 0 is reserved for the frame header**.
+- Video must be lossless (`crf 0`) and must not be scaled.
+- Usable payload per frame: `width * (height - 1) * 3` bytes — **row 0 is reserved on every frame**.
 - Frames are written sequentially; data fills left→right, top→bottom.
 
 ### 4.2 Header frame (frame index 0)
@@ -63,8 +64,8 @@ Row 0 pixels encode a fixed 128-byte header, little-endian:
 | 8–15  | file_size  | u64      | original file size in bytes             |
 | 16–47 | sha256     | [u8;32]  | SHA-256 of the original file            |
 | 48–111| file_name  | [u8;64]  | UTF-8, zero-padded                      |
-| 112–115| block_w   | u32      | frame width  (default 1280)             |
-| 116–119| block_h   | u32      | frame height (default 720)              |
+| 112–115| frame_w   | u32      | frame width  (default 1280)             |
+| 116–119| frame_h   | u32      | frame height (default 720)              |
 | 120–127| reserved  | —        | zeros                                   |
 
 - Decoder MUST verify magic, version, file_size, and sha256. Any mismatch → `DecodeError::InvalidFile` with a clear message.
@@ -81,21 +82,12 @@ pub const HEADER_LEN: usize = 128;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct EncodeConfig {
-    pub width: u32,          // default 1280
-    pub height: u32,         // default 720
-    pub crf: u32,            // ffmpeg crf, default 18 (visually lossless-ish)
-    pub fps: u32,            // default 30, arbitrary for data
-}
-
-pub enum JobStatus { Queued, Encoding, Decoding, Done, Failed(String) }
-
-pub struct Job {
-    pub id: Uuid,
-    pub kind: JobKind,          // Encode | Decode
-    pub status: JobStatus,
-    pub input_name: String,
-    pub output_path: Option<PathBuf>,
-    pub error: Option<String>,
+    pub frame_w: u32,          // default 1280
+    pub frame_h: u32,         // default 720
+    pub crf: u32,              // ffmpeg crf, default 0 (lossless)
+    pub fps: u32,              // default 30
+    pub pix_fmt: String,       // default "rgb24" or "yuv444p"
+    pub file_name: [u8; 64],
 }
 ```
 
