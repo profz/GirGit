@@ -1,0 +1,2 @@
+fn(State<{type error}>, axum::extract::Path<Uuid>) -> impl std::future::Future<Output = impl IntoResponse> {get_job_handler}
+fn(State<{type error}>, axum::extract::Path<Uuid>) -> impl std::future::Future<Output = impl IntoResponse> {get_job_handler}: Handler<_, _>

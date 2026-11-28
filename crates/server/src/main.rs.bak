@@ -1,0 +1,237 @@
+// This file has been modified to implement the requested changes.
+use axum::{routing::get, routing::post, Router};
+use axum::extract::{Multipart, Part, Path, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response, Body};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use chrono::{Utc};
+use serde_json::json;
+use std::fs::File;
+use std::fs;
+use sha2::{Sha256, Digest};
+use std::error::Error;
+use thiserror::Error;
+use std::path::Path;
+use std::sync::Arc;
+use tokio::sync::Semaphore;
+pub const MAX_UPLOAD_MB: u64 = 2048;
+
+
+#[derive(Error, Debug)]
+pub enum DecodeError {
+    #[error("invalid file: {0}")]
+    InvalidFile(String),
+}
+
+pub fn verify_header(file_path: &Path) -> Result<(), DecodeError> {
+    // Read header bytes
+    let mut file = File::open(file_path).map_err(|e| DecodeError::InvalidFile(e.to_string()))?;
+    let mut header = vec![0u8; 128];
+    file.read_exact(&mut header).map_err(|e| DecodeError::InvalidFile(e.to_string()))?;
+
+    // Check magic bytes "VENC"
+    if &header[0..4] != b"VENC" {
+        return Err(DecodeError::InvalidFile("magic bytes not VENC".to_string()));
+    }
+
+    // Version u32 (little-endian)
+    let version = u32::from_le_bytes(header[4..8].try_into().map_err(|_| DecodeError::InvalidFile("invalid version".to_string()))?);
+    if version != 1 {
+        return Err(DecodeError::InvalidFile(format!("unsupported version {} (expected 1)", version)));
+    }
+
+    // File size u64 (little-endian)
+    let expected_size = u64::from_le_bytes(header[8..16].try_into().map_err(|_| DecodeError::InvalidFile("invalid size".to_string()))?);
+    let actual_size = std::fs::metadata(file_path).map_err(|e| DecodeError::InvalidFile(e.to_string()))?.len();
+    if expected_size != actual_size as u64 {
+        return Err(DecodeError::InvalidFile(format!("file size mismatch: expected {}, actual {}", expected_size, actual_size)));
+    }
+
+    // SHA-256 hash bytes 16-48
+    let expected_hash = &header[16..48];
+    let actual_hash = compute_sha256(file_path).map_err(|e| DecodeError::InvalidFile(e.to_string()))?;
+    if &actual_hash[..] != expected_hash {
+        return Err(DecodeError::InvalidFile("SHA-256 mismatch".to_string()));
+    }
+
+    Ok(())
+}
+
+fn compute_sha256(path: &Path) -> Result<[u8; 32], DecodeError> {
+    let mut file = File::open(path).map_err(|e| DecodeError::InvalidFile(e.to_string()))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 8192];
+    loop {
+        let read = file.read(&mut buffer).map_err(|e| DecodeError::InvalidFile(e.to_string()))?;
+        if read == 0 { break; }
+        hasher.update(&buffer[..read]);
+    }
+    let hash = hasher.finalize();
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&hash);
+    Ok(out)
+}
+
+#[derive(Debug, Serialize)]
+struct HealthCheckResponse {
+    ok: bool,
+}
+
+#[derive(Debug, Serialize, Clone)]
+struct Job {
+    id: Uuid,
+    status: JobStatus,
+    config: EncodeConfig,
+    input_path: PathBuf,
+    output_path: PathBuf,
+    created_at: String,
+    updated_at: String,
+}
+
+#[derive(Debug, Serialize, Clone)]
+enum JobStatus {
+    Pending,
+    Processing,
+    Completed,
+    Failed,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct EncodeConfig {
+    frame_w: u32,
+    frame_h: u32,
+    crf: u32,
+    fps: u32,
+    pix_fmt: String,
+    file_name: [u8; 64],
+}
+
+impl EncodeConfig {
+    fn default() -> Self {
+        EncodeConfig {
+            frame_w: 1280,
+            frame_h: 720,
+            crf: 0,
+            fps: 30,
+            pix_fmt: "rgb24".to_string(),
+            file_name: [0; 64],
+        }
+    }
+}
+
+type JobId = Uuid;
+type JobMap = HashMap<JobId, Job>;
+
+#[derive(Clone)]
+struct AppState {
+    jobs: Arc<JobMap>,
+    semaphore: Semaphore,
+}
+
+async fn health_handler() -> impl IntoResponse {
+    (StatusCode::OK, Json(HealthCheckResponse { ok: true }))
+}
+
+async fn encode_job_handler(
+    State(state): State<Arc<AppState>>,
+    mut multipart: Multipart,
+) -> Result<impl IntoResponse, StatusCode> {
+    let mut config = EncodeConfig::default();
+    let mut input_file_name = "".to_string();
+    let mut job_id = Uuid::new_v4();
+
+    while let Some(part) = multipart.next().await {
+        let part = match part {
+            Ok(part) => part,
+            Err(_) => return Err(StatusCode::BAD_REQUEST),
+        };
+
+        let name = part.name().unwrap_or("").to_string();
+
+        let data = match part.read_to_string().await {
+            Ok(data) => data,
+            Err(_) => return Err(StatusCode::BAD_REQUEST),
+        };
+
+        match name.as_str() {
+            "config" => {
+                config = match serde_json::from_str::<EncodeConfig>(&data) {
+                    Ok(c) => c,
+                    Err(_) => return Err(StatusCode::BAD_REQUEST),
+                };
+            }
+            "file" => {
+                let mut file_bytes = Vec::new();
+                let mut reader = part.into_bytes().await?;
+                reader.read_to_end(&mut file_bytes).await?;
+                input_file_name = part.file_name().unwrap_or("").to_string();
+                // Save file to disk
+                let temp_path = format!("/tmp/{}", input_file_name);
+                let mut file = std::fs::File::create(&temp_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+                file.write_all(&file_bytes).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+                // Check file size
+                let file_size = std::fs::metadata(&temp_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?.len();
+                if file_size > MAX_UPLOAD_MB * 1024 * 1024 {
+                    std::fs::remove_file(&temp_path).ok();
+                    return Err(StatusCode::BAD_REQUEST);
+                }
+                input_file_name = temp_path;
+            }
+            _ => {
+                // Ignore other parts
+            }
+        }
+    }
+
+    // Create job
+    let job = Job {
+        id: job_id,
+        status: JobStatus::Pending,
+        config,
+        input_path: PathBuf::from(&input_file_name),
+        output_path: PathBuf::from(""), // will be set later
+        created_at: chrono::Utc::now().to_rfc3339(),
+        updated_at: chrono::Utc::now().to_rfc3339(),
+    };
+
+    state.jobs.insert(job_id, job.clone());
+
+    // Acquire a permit
+    let _permit = state.semaphore.clone().acquire().await?;
+    // Spawn processing task
+    let jobs = state.jobs.clone();
+    let handle = task::spawn(async move {
+        process_job(jobs, job_id).await;
+    });
+        }
+
+    if let Some(job_mut) = jobs.get_mut(&job_id) {
+        if let Some(_job) = jobs.get(&job_id) {
+        if let Err(e) = verify_header(&job_mut.input_path) {
+            println!("Header verification failed: {}, e);
+            job_mut.status = JobStatus::Failed;
+            job_mut.updated_at = chrono::Utc::now().to_rfc3339();
+            return Ok(());
+        // Set output path
+        let output_dir = format!("jobs/{}", job_id);
+        std::fs::create_dir_all(        // Verify header before processingoutput_dir)?;
+        job_mut.output_path = PathBuf::from(output_file);
+        println!("Processing job {}...", job_id);
+        // Simulate time-consuming work
+        sleep(Duration::from_secs(5)).await;
+        job_mut.status = JobStatus::Completed;
+        job_mut.updated_at = chrono::Utc::now().to_rfc3339();
+        println!("Job {} completed", job_id);
+        let meta_path = format!("jobs/{}/meta.json", job_id);
+        std::fs::write(        // Write meta.jsonmeta_path, serde_json::to_vec(        // Write meta.jsonjob_mut)?);
+    });
+
+    let app = Router::new()
+        .route("/api/health", get(health_handler))
+        .route("/api/encode", post(encode_job_handler))
+        .with_state(state);
+
+    axum::serve(listener, app).await.unwrap();
+}
