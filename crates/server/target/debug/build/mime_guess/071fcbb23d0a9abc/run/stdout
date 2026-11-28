@@ -1,0 +1,1 @@
+cargo:rustc-env=MIME_TYPES_GENERATED_PATH=/home/shin/GirGit/crates/server/target/debug/build/mime_guess/071fcbb23d0a9abc/out/mime_types_generated.rs

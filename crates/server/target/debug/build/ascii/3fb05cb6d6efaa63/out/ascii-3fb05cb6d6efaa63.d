@@ -1,0 +1,11 @@
+/home/shin/GirGit/crates/server/target/debug/build/ascii/3fb05cb6d6efaa63/out/ascii-3fb05cb6d6efaa63.d: /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/lib.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/free_functions.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_char.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_str.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_string.rs
+
+/home/shin/GirGit/crates/server/target/debug/build/ascii/3fb05cb6d6efaa63/out/libascii-3fb05cb6d6efaa63.rlib: /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/lib.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/free_functions.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_char.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_str.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_string.rs
+
+/home/shin/GirGit/crates/server/target/debug/build/ascii/3fb05cb6d6efaa63/out/libascii-3fb05cb6d6efaa63.rmeta: /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/lib.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/free_functions.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_char.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_str.rs /home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_string.rs
+
+/home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/lib.rs:
+/home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/free_functions.rs:
+/home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_char.rs:
+/home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_str.rs:
+/home/shin/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ascii-0.8.7/src/ascii_string.rs:

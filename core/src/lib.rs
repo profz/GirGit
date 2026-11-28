@@ -6,8 +6,8 @@ pub const DEFAULT_HEIGHT: u32 = 720;
 pub const DEFAULT_CRF: u32 = 0; // lossless
 pub const DEFAULT_PIX_FMT: &str = "rgb24";
 
-use thiserror::Error;
-use serde::{Serialize, Deserialize};
+
+
 
 /// Decoded data structure.
 #[derive(Debug, Clone)]
@@ -71,31 +71,4 @@ impl EncodeConfig {
             file_name: [0; 64],
         }
     }
-}
-
-#[derive(Debug)]
-pub enum EncodeError {
-    Generic,
-    InvalidFile,
-}
-
-impl std::fmt::Display for EncodeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Generic encoder error")
-    }
-}
-
-impl std::error::Error for EncodeError {}
-
-/// Decoder error types.
-#[derive(Debug, Error)]
-pub enum DecodeError {
-    #[error("invalid file: {0}")]
-    InvalidFile(String),        // bad magic/version/size/sha256
-    #[error("unsupported format: {0}")]
-    UnsupportedFormat(String),  // not a readable video, wrong dimensions
-    #[error("ffmpeg failed: {0}")]
-    Ffmpeg(String),             // ffmpeg/ffprobe missing or non-zero exit
-    #[error("io error: {0}")]
-    Io(#[from] std::io::Error),
 }
