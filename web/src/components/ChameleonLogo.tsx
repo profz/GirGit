@@ -1,44 +1,28 @@
 export function ChameleonLogo({ className = 'w-6 h-6' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 36 36"
+      viewBox="0 0 80 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      {/* Curled tail & body */}
       <path
-        d="M8 23.5C5.2 23.5 3.5 21.5 3.5 19C3.5 16.2 5.8 14.5 8.5 14.5C10.2 14.5 11.4 15.6 11.4 17C11.4 18.2 10.4 19 9.3 19C8.4 19 7.8 18.4 7.8 17.6"
-        stroke="#2F482B"
-        strokeWidth="2.4"
-        strokeLinecap="round"
+        d="M31 18C18 15 7 24 7 37c0 12 9 20 19 20 9 0 15-6 15-13 0-7-5-12-11-12-5 0-9 4-9 8 0 4 3 6 6 6h3v-6h-3c0-1 1-2 3-2 3 0 5 2 5 6 0 4-4 7-9 7-7 0-13-6-13-14 0-9 8-15 17-13l12 4 11 12 7-5-8-11-21-6Z"
+        fill="#345a43"
       />
+      <path d="m26 23 12-13 13 2 7-8 10 15 8 10-19 9H37L26 23Z" fill="#345a43" />
+      <path d="m38 10 13 2 7-8 2 20-17 8-17-9 12-13Z" fill="#b4c68a" />
+      <path d="m43 32 17-8 16 5-19 9H37l6-6Z" fill="#80965b" />
       <path
-        d="M9 23.5C12.5 24.5 17.5 24.5 22.5 22.5C26.5 20.9 29.8 18.2 31 15.2C31.6 13.7 30.8 11.6 28.8 11C26.5 10.3 23.8 11.1 21.5 12.2C18.5 13.7 14.8 13.5 11.5 15.5C9.5 16.7 8.2 19.5 9 23.5Z"
-        fill="#6D8F54"
-        stroke="#2F482B"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      {/* Dorsal crest */}
-      <path
-        d="M14 13.5L15.5 10.5L17.5 12.8L19.8 9.8L21.5 12.2"
-        stroke="#2F482B"
-        strokeWidth="1.8"
+        d="m42 36-2 9h9m10-10 4 9h9"
+        stroke="#345a43"
+        strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Eye */}
-      <circle cx="26.5" cy="14.5" r="2.6" fill="#F9F9F4" stroke="#2F482B" strokeWidth="1.6" />
-      <circle cx="27" cy="14.5" r="1" fill="#2F482B" />
-      {/* Legs */}
-      <path
-        d="M15 23.8L14 27.5M23.5 22L24.8 26.2"
-        stroke="#2F482B"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
+      <circle cx="64" cy="23" r="3" fill="#f8faf2" />
+      <circle cx="65" cy="23" r="1.3" fill="#293d2e" />
     </svg>
   );
 }
