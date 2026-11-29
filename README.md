@@ -13,7 +13,7 @@ Every digital file is just a sequence of bytes. GirGit packs raw file bytes dire
 - **Encrypt → Upload → Retrieve:** In theory, you can encrypt any archive, document, or binary with AES-256-GCM, encode it into a GirGit video, upload it to cloud storage, and later download and decode it back to the exact original file.
 - **Important Practical Caveat (Transcoding):** Platforms like YouTube **re-encode uploaded videos** with lossy compression, which alters pixel RGB values and breaks exact byte-for-byte recovery in the current `1 pixel = 3 bytes` lossless mode (and unlisted videos are still accessible to anyone with the link).
   - For **guaranteed byte-for-byte recovery today**, store the original `.mp4` without re-encoding on a cloud drive (e.g., **Google Drive, Dropbox, OneDrive**, or local/S3 storage) — see the built-in `/cloud-storage` guide in the web app.
-  - Future resilient modes (e.g., macro-pixel blocks + forward error correction) can build on this architecture to survive lossy platform transcoding.
+  - Future resilient modes (e.g., macro-pixel blocks  + forward error correction) can build on this architecture to survive lossy platform transcoding.
 
 ---
 
